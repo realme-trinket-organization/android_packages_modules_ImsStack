@@ -463,8 +463,27 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
         }
     }
 
+    /*
+     * The call audio is played and recorded on the AP (ImsMedia), so let
+     * Telecom treat it as VoIP audio (MODE_IN_COMMUNICATION). Telephony applies
+     * this to the call it has at that moment.
+     */
+    private void handCallAudioToAndroid() {
+        android.telephony.ims.feature.MmTelFeature mtf =
+                com.android.imsstack.internal.imsservice.ImsServiceRegistry
+                        .getInstance(mCallContext.getSlotId()).getMmTelFeature();
+        if (mtf == null) return;
+        try {
+            mtf.setCallAudioHandler(
+                    android.telephony.ims.feature.MmTelFeature.AUDIO_HANDLER_ANDROID);
+        } catch (IllegalStateException e) {
+            logi("setCallAudioHandler: " + e);
+        }
+    }
+
     @Override
     public void accept(int callType, ImsStreamMediaProfile profile) {
+        handCallAudioToAndroid();
         int state = getState();
 
         if ((state != ImsCallSessionImplBase.State.NEGOTIATING)
@@ -4116,6 +4135,8 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
 
             logi("onAudioSessionOpened");
             mCallDetails.set(CallDetails.WAIT_AUDIO_SESSION_CLOSE_ON_CALL_END);
+
+            handCallAudioToAndroid();
         }
 
         @Override
